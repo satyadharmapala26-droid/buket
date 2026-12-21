@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buket Bunga Matahari</title>
+<style>
+html,body{margin:0;height:100%;background:#000}
+canvas{display:block;margin:auto;width:100%;height:100%;object-fit:contain}
+</style>
+</head>
+<body>
+<canvas id="layar" width="540" height="960"></canvas>
+<script>
+const W = 540, H = 960, SIKLUS = 17, PI2 = Math.PI * 2;
+const ctx = document.getElementById("layar").getContext("2d");
+const img = ctx.createImageData(W, H);
+const pix = new Uint32Array(img.data.buffer);
+const zbuf = new Float32Array(W * H);
+const titik = [];
+const acak = Math.random;
+
+// warna kanvas tersimpan sebagai ABGR
+const warna = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+function tambah(x, y, z, r, g, b, terang) {
+  const k = terang * (0.92 + acak() * 0.16);
+  const c = v => Math.min(255, v * k) | 0;
+  titik.push([x, y, z, warna(c(r), c(g), c(b)), acak()]);
+}
+
+// pembungkus cream dan coklat muda
+for (let i = 0; i < 60000; i++) {
+  const a = acak() * PI2, t = acak(), luar = i % 3 != 0, lipat = Math.sin(a * 22);
+  const r = 0.2 + (luar ? 1.4 : 1.3) * t * (1 + 0.04 * lipat);
+  const y = -1.6 + t * (2.05 + 0.3 * Math.abs(Math.sin(a * 4 + (luar ? 0 : 1))));
+  const terang = 0.82 + 0.18 * lipat + (t > 0.96 ? 0.2 : 0);
+  const [R, G, B] = luar ? [205, 172, 134] : [242, 228, 200];
+  tambah(r * Math.cos(a), y, r * Math.sin(a), R, G, B, terang);
+}
+for (let i = 0; i < 10000; i++) {
+  const a = acak() * PI2, t = acak(), r = 0.2 + 0.45 * t * (1 + 0.08 * Math.sin(a * 14));
+  tambah(r * Math.cos(a), -1.6 - t * 0.7, r * Math.sin(a), 214, 184, 147, 0.85 + 0.15 * Math.sin(a * 14));
+}
+// daun
+for (let i = 0; i < 22000; i++) {
+  const a = acak() * PI2, c = acak(), s = Math.sqrt(1 - c * c), R = 1.05 + acak() * 0.12;
+  tambah(R * s * Math.cos(a), 0.4 + R * c * 0.85, R * s * Math.sin(a), 52, 110, 45, 0.55 + 0.45 * acak());
+}
+// bunga matahari
+for (let k = 0; k < 17; k++) {
+  const c = 1 - (k + 0.3) / 17 * 0.82, s = Math.sqrt(1 - c * c), a = k * 2.39996;
+  const d = [s * Math.cos(a), c, s * Math.sin(a)];
+  const u = [-Math.sin(a), 0, Math.cos(a)];
+  const v = [d[1]*u[2] - d[2]*u[1], d[2]*u[0] - d[0]*u[2], d[0]*u[1] - d[1]*u[0]];
+  const o = [d[0] * 1.3, 0.45 + d[1] * 1.15, d[2] * 1.3];
+  const terang = 0.82 + 0.25 * c;
+  const di = (x, y, h) => [0, 1, 2].map(j => o[j] + u[j] * x + v[j] * y + d[j] * h);
+  for (let lapis = 0; lapis < 2; lapis++)
+    for (let p = 0; p < 18; p++) {
+      const sudut = (p + lapis * 0.5) / 18 * PI2;
+      for (let i = 0; i < 150; i++) {
+        const t = acak(), sisi = acak() * 2 - 1;
+        const jauh = 0.15 + t * (0.36 - lapis * 0.05);
+        const lebar = sisi * 0.065 * Math.sin(Math.PI * Math.min(0.97, t * 0.85 + 0.1));
+        const posisi = di(Math.cos(sudut) * jauh - Math.sin(sudut) * lebar,
+                          Math.sin(sudut) * jauh + Math.cos(sudut) * lebar,
+                          lapis * 0.035 + 0.1 * t * t - 0.02 * Math.abs(sisi));
+        tambah(...posisi, 255, 150 + 75 * t + lapis * 15, 15, terang * (Math.abs(sisi) < 0.12 ? 0.82 : 1));
+      }
+    }
+  for (let i = 0; i < 1300; i++) {
+    const r = 0.19 * Math.sqrt(i / 1300), g = i * 2.39996;
+    const posisi = di(r * Math.cos(g), r * Math.sin(g), 0.09 * (1 - r * r / 0.0361) + 0.03);
+    tambah(...posisi, r > 0.14 ? 150 : 90, r > 0.14 ? 90 : 52, 25, terang * (i % 7 < 3 ? 1.25 : 0.85));
+  }
+}
+// pita
+for (let i = 0; i < 9000; i++) {
+  const t = acak() * PI2, w = acak() * 0.1, sisi = i % 2 ? -1 : 1, p = acak();
+  tambah(0.27 * Math.cos(t), -1.62 + w, 0.27 * Math.sin(t), 255, 248, 232, 1);
+  tambah(sisi * (0.25 - 0.25 * Math.cos(t)), -1.57 + 0.14 * Math.sin(t) + w * 0.7, 0.31, 255, 248, 232, 0.95);
+  tambah(sisi * (0.05 + 0.3 * p) + w, -1.57 - 0.6 * p, 0.32 + 0.2 * p, 248, 236, 214, 1);
+}
+
+const batas = x => Math.max(0, Math.min(1, x));
+const halus = x => (x = batas(x), x * x * (3 - 2 * x));
+const kupu = t => [1.7 * Math.cos(t * 1.5), -0.8 + 2.4 * halus(t / 4) + 0.2 * Math.sin(t * 3), 1.3 * Math.sin(t * 1.5)];
+
+function gambar(x, y, z, w, putar, zoom) {
+  const x1 = x * Math.cos(putar) + z * Math.sin(putar);
+  const z1 = -x * Math.sin(putar) + z * Math.cos(putar);
+  const y2 = y * 0.913 - z1 * 0.408, z2 = y * 0.408 + z1 * 0.913;
+  const jarak = 8 - z2, skala = 1100 * zoom / jarak;
+  const sx = (W / 2 + x1 * skala) | 0;
+  const sy = (360 - (y2 - 0.45 * (zoom - 1) / 1.4) * skala) | 0;
+  const s = Math.round(2 * Math.max(1, zoom * 0.9));
+  for (let j = Math.max(0, sy); j < Math.min(H, sy + s); j++)
+    for (let i = Math.max(0, sx); i < Math.min(W, sx + s); i++) {
+      const id = j * W + i;
+      if (jarak < zbuf[id]) { zbuf[id] = jarak; pix[id] = w; }
+    }
+}
+
+const kode = document.currentScript.textContent.trim().split("\n");
+let awal;
+function animasi(waktuMs) {
+  awal ??= waktuMs;
+  const waktu = (waktuMs - awal) / 1000, t = waktu % SIKLUS;
+  pix.fill(0xff000000);
+  zbuf.fill(Infinity);
+  const putar = t * 0.45;
+  const zoom = 1 + 1.4 * (halus((t - 6) / 2.5) - halus((t - 11) / 2.5));
+  for (const p of titik) {
+    const tinggi = batas((p[1] + 2.3) / 4.2), mulai = tinggi * 3.2 + p[4] * 0.4;
+    const muncul = halus((t - mulai) / 0.9);
+    const pergi = halus((t - 14 - (1 - tinggi) * 1.8 - p[4] * 0.3) / 0.8);
+    if (muncul <= 0 || pergi >= 1) continue;
+    const f = muncul < 1 ? 1 - muncul : pergi;
+    if (f == 0) { gambar(p[0], p[1], p[2], p[3], putar, zoom); continue; }
+    const a = kupu(muncul < 1 ? mulai : t), sebar = f * (p[4] - 0.5) * 1.2;
+    gambar(p[0] + (a[0] - p[0]) * f + sebar, p[1] + (a[1] - p[1]) * f + sebar,
+           p[2] + (a[2] - p[2]) * f - sebar, p[3], putar, zoom);
+  }
+  const k = kupu(t), kepak = Math.abs(Math.sin(t * 9)) * 0.8 + 0.2;
+  for (let a = 0; a < PI2; a += 0.04)
+    for (let r = 0; r <= 1; r += 0.07) {
+      const lx = Math.abs(Math.sin(a)) * r * (a < Math.PI ? 1 : -1), bentuk = 0.22 + 0.1 * Math.cos(2 * a);
+      const w = r > 0.85 ? warna(16, 42, 102) : r > 0.5 ? warna(47, 140, 255) : warna(143, 208, 255);
+      gambar(k[0] + lx * bentuk * kepak, k[1] + Math.cos(a) * r * bentuk,
+             k[2] + Math.abs(lx) * bentuk * (1 - kepak), w, putar, zoom);
+    }
+  ctx.putImageData(img, 0, 0);
+  ctx.fillStyle = "rgba(0,0,0,0.7)";
+  ctx.fillRect(0, 720, W, H - 720);
+  ctx.font = "12px monospace";
+  ctx.fillStyle = "#d7cdbe";
+  const baris = waktu * 4;
+  for (let i = 0; i < 17; i++) {
+    const n = (Math.floor(baris) + i) % kode.length;
+    ctx.fillText(String(n + 1).padStart(3) + "  " + kode[n], 12, 736 + i * 14 - (baris % 1) * 14);
+  }
+  requestAnimationFrame(animasi);
+}
+requestAnimationFrame(animasi);
+</script>
+</body>
+</html>
